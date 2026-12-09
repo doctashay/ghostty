@@ -60,6 +60,18 @@ pub fn build(b: *std.Build) !void {
 
     // All our steps which we'll hook up later. The steps are shown
     // up here just so that they are more self-documenting.
+    if (config.target.result.cpu.arch == .powerpc and config.target.result.os.tag == .macos) {
+        const bridge = b.createModule(.{
+            .root_source_file = b.path("ports/leopard/terminal.zig"),
+            .target = config.target,
+            .optimize = config.optimize,
+            .link_libc = true,
+        });
+        bridge.addImport("ghostty-vt", mod.vt);
+        const object = b.addObject(.{ .name = "terminal", .root_module = bridge });
+        const install = b.addInstallFile(object.getEmittedLlvmIr(), "leopard/terminal.ll");
+        b.step("leopard-vt-ir", "Emit the G4 terminal core as LLVM IR").dependOn(&install.step);
+    }
     const run_step = b.step("run", "Run the app");
     const run_valgrind_step = b.step(
         "run-valgrind",
