@@ -36,6 +36,26 @@ pub fn build(b: *std.Build) !void {
     // All our steps which we'll hook up later. The steps are shown
     // up here just so that they are more self-documenting.
     const libvt_step = b.step("lib-vt", "Build libghostty-vt");
+    if ((config.target.result.cpu.arch == .powerpc or config.target.result.cpu.arch == .powerpc64) and config.target.result.os.tag == .macos) {
+        var query = config.target.query;
+        const use_ir = query.cpu_arch == .powerpc;
+        if (!use_ir) query.ofmt = .c;
+        const bridge = b.createModule(.{
+            .root_source_file = b.path("ports/leopard/terminal.zig"),
+            .target = b.resolveTargetQuery(query),
+            .optimize = config.optimize,
+            .link_libc = true,
+        });
+        bridge.addImport("ghostty-vt", mod.vt);
+        const object = b.addObject(.{ .name = "terminal", .root_module = bridge });
+        if (use_ir) {
+            const install = b.addInstallFile(object.getEmittedLlvmIr(), "leopard/terminal.ll");
+            b.step("leopard-vt-ir", "Emit the G4 terminal core as LLVM IR").dependOn(&install.step);
+        } else {
+            const install = b.addInstallFile(object.getEmittedBin(), "leopard/terminal.c");
+            b.step("leopard-vt-c", "Emit the PowerPC64 terminal core as C").dependOn(&install.step);
+        }
+    }
     const run_step = b.step("run", "Run the app");
     const run_valgrind_step = b.step(
         "run-valgrind",
