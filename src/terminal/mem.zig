@@ -53,6 +53,10 @@ pub const DecommitMode = enum {
     strict,
 };
 
+// PowerPC Darwin predates MADV_FREE_REUSABLE and MADV_FREE_REUSE.
+const has_darwin_reusable_pages = builtin.target.os.tag.isDarwin() and
+    builtin.target.cpu.arch != .powerpc and builtin.target.cpu.arch != .powerpc64;
+
 /// Returns whether this build can release physical memory for `mode` while
 /// keeping the address range.
 ///
@@ -94,7 +98,7 @@ pub inline fn canReclaim(comptime mode: DecommitMode) bool {
             // operations used below. Darwin requires libc independently of
             // this feature, so using its madvise entry point adds no new
             // dependency to libghostty-vt.
-            if (builtin.target.os.tag.isDarwin()) break :supported true;
+            if (has_darwin_reusable_pages) break :supported true;
 
             // Windows provides DiscardVirtualMemory, which releases the
             // physical pages behind a committed range while keeping it
@@ -183,7 +187,7 @@ pub fn decommit(
     // retaining its mapping. Zero mode clears its dirty prefix first because
     // the kernel may preserve the contents. Strict mode avoids that write
     // because its caller will replace the entire mapping after recommit.
-    if (comptime builtin.target.os.tag.isDarwin()) {
+    if (comptime has_darwin_reusable_pages) {
         if (comptime mode == .zero) @memset(memory[0..dirty_len], 0);
 
         if (std.posix.madvise(
@@ -346,7 +350,7 @@ pub fn recommit(memory: []align(std.heap.page_size_min) u8) void {
     assert(memory.len % std.heap.page_size_min == 0);
 
     if (comptime builtin.is_test) return;
-    if (comptime builtin.target.os.tag.isDarwin()) {
+    if (comptime has_darwin_reusable_pages) {
         std.posix.madvise(
             memory.ptr,
             memory.len,
