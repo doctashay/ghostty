@@ -17,7 +17,7 @@ const build_options = @import("terminal_options");
 /// Protocol will work but cannot accept PNG images.
 pub var decode_png: ?DecodePngFn = png: {
     if (build_options.artifact == .lib) break :png null;
-    break :png &decodePngWuffs;
+    break :png &decodePngDefault;
 };
 
 pub const DecodeError = Allocator.Error || error{InvalidData};
@@ -32,7 +32,7 @@ pub const Image = struct {
     data: []u8,
 };
 
-fn decodePngWuffs(
+pub fn decodePngDefault(
     alloc: Allocator,
     data: []const u8,
 ) DecodeError!Image {

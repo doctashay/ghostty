@@ -145,7 +145,13 @@ fn initVt(
     // graph regardless of analysis, so only wire it in when Kitty
     // graphics is actually enabled.
     if (vt_options.kittyGraphics(cfg.target.result)) {
-        if (b.lazyDependency("wuffs", .{
+        if (cfg.leopard_codecs) {
+            vt.addImport("wuffs", b.createModule(.{
+                .root_source_file = b.path("ports/leopard/codecs.zig"),
+                .target = cfg.target,
+                .optimize = cfg.optimize,
+            }));
+        } else if (b.lazyDependency("wuffs", .{
             .target = cfg.target,
             .optimize = cfg.optimize,
         })) |dep| {

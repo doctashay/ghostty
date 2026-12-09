@@ -32,6 +32,7 @@ x11: bool = false,
 wayland: bool = false,
 sentry: bool = true,
 simd: bool = true,
+leopard_codecs: bool = false,
 i18n: bool = true,
 wasm_shared: bool = true,
 
@@ -240,6 +241,7 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
         }
     };
 
+    config.leopard_codecs = b.option(bool, "leopard-codecs", "Use the Leopard image codecs") orelse false;
     config.simd = b.option(
         bool,
         "simd",
